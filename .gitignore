@@ -1,0 +1,33 @@
+# Local installation and paired plugin
+node_modules/
+.local-keys.json*
+plugin/manifest.json
+plugin/ui.html
+plugin/code.js
+.env*
+*.pem
+*.key
+
+# Exports and machine-specific tests
+exports/
+preview.png
+*.fig
+*.log
+*.bak
+*.tmp
+*.zip
+
+# Editor and OS metadata
+.obsidian/
+.trash/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.figjam
+.npmrc
+.cache/
+integration.mjs
+integration-result*.json
+trial.mjs

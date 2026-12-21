@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import {randomBytes} from 'node:crypto';
+const file=n=>new URL(n,import.meta.url);
+const key=()=>randomBytes(32).toString('hex');
+const secrets=file('.local-keys.json');
+if (!fs.existsSync(secrets)) fs.writeFileSync(secrets,JSON.stringify({plugin:key(),controller:key()}),{mode:0o600,flag:'wx'});
+const {plugin}=JSON.parse(fs.readFileSync(secrets));
+const ui=fs.readFileSync(file('plugin/ui.template.html'),'utf8');
+if (!ui.includes('__LOCAL_TOKEN__') || !/^[0-9a-f]{64}$/.test(plugin)) throw Error('检查插件模板或本机配对配置');
+fs.writeFileSync(file('plugin/ui.html'), ui.replaceAll('__LOCAL_TOKEN__',plugin));

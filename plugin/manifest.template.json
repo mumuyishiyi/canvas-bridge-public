@@ -1,0 +1,19 @@
+{
+  "name": "Canvas Bridge",
+  "id": "__FIGMA_PLUGIN_ID__",
+  "api": "1.0.0",
+  "editorType": [
+    "figma"
+  ],
+  "main": "code.js",
+  "ui": "ui.html",
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ],
+    "devAllowedDomains": [
+      "ws://localhost:19763"
+    ]
+  }
+}

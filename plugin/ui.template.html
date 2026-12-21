@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;color:var(--figma-color-text,#1c2537);background:var(--figma-color-bg,#fff);font:12px/1.5 Inter,"PingFang SC","Microsoft YaHei",sans-serif}
+header,section{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:32px;margin-bottom:14px}
+strong{font-size:14px;display:flex;align-items:center;gap:9px;font-weight:600}
+strong::before{content:"";width:8px;height:8px;margin:0 4px;background:#dfa134;box-shadow:0 0 0 4px #dfa13425;border-radius:100%}
+strong.live::before{background:#18b584;box-shadow:0 0 0 4px #18b58425}
+strong.off::before{background:#98a2b3;box-shadow:0 0 0 4px #98a2b325}
+button{font:inherit;border:1px solid var(--figma-color-border,#ddd);border-radius:7px;background:transparent;color:inherit;padding:5px 12px;cursor:pointer}
+button:hover{background:var(--figma-color-bg-hover,#eee)}
+main{padding:9px 12px;background:var(--figma-color-bg-secondary,#f4f6f9);border-radius:10px}
+section{height:26px}
+span,footer{color:var(--figma-color-text-secondary,#667085);flex-shrink:0}
+output{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer{margin-top:12px;font-size:11px}
+</style>
+<header><strong id="status" role="status">正在连接本机</strong><button id="toggle">断开</button></header>
+<main>
+  <section><span>当前文件</span><output id="file">—</output></section>
+  <section><span>选中图层</span><output id="count">—</output></section>
+  <section><span>最近操作</span><output id="last">暂无</output></section>
+</main>
+<footer>本机读写 · 仅限当前文件 · 关闭插件即断开</footer>
+<script>
+(() => {
+  const el = id => document.getElementById(id);
+  const send = pluginMessage => parent.postMessage({ pluginMessage }, '*');
+  const labels = new Map([['selection','读取选区'], ['demo','创建测试卡片'], ['preview','导出预览'],['read','读取文件'],['write','批量编辑'],['assets','读取资源'],['export','导出文件']]);
+  const pending = new Map();
+  let ws, retry, timeout, enabled = true, online = false;
+  function status(text, cls = '') {
+    el('status').textContent = text;
+    el('status').className = cls;
+  }
+  function reset() {
+    clearTimeout(retry);
+    clearTimeout(timeout);
+    online = false;
+    pending.clear();
+    const old = ws;
+    ws = null;
+    if (old) old.close();
+  }
+  function reconnect(message) {
+    reset();
+    if (enabled) {
+      status(message || '等待本机服务');
+      retry = setTimeout(connect, 2400);
+    }
+  }
+  function connect() {
+    if (!enabled) return;
+    try {
+      const socket = new WebSocket('ws://localhost:19763');
+      ws = socket;
+      timeout = setTimeout(() => reconnect(), 6000);
+      socket.onclose = () => { if (ws === socket) reconnect(); };
+      socket.onopen = () => {
+        if (ws === socket) socket.send(JSON.stringify({type:'hello', token:'__LOCAL_TOKEN__', role:'plugin'}));
+      };
+      socket.onmessage = event => {
+        if (ws !== socket) return;
+        let msg;
+        try { msg = JSON.parse(event.data); } catch { return; }
+        if (!msg) return;
+        if (msg.type === 'error') return reconnect('连接被拒绝，正在重试');
+        if (msg.type === 'ready') {
+          clearTimeout(timeout);
+          online = true;
+          status('本机已连接', 'live');
+          return;
+        }
+        if (!online || msg.type !== 'request' || typeof msg.id !== 'string') return;
+        if (!labels.has(msg.method) || pending.has(msg.id)) {
+          socket.send(JSON.stringify({type:'response', id:msg.id, error:'不支持的操作或请求重复'}));
+          return;
+        }
+        pending.set(msg.id, labels.get(msg.method));el('last').textContent=labels.get(msg.method)+'中…';
+        send({type:'request', id:msg.id, method:msg.method,params:msg.params||{}});
+      };
+    } catch { reconnect('无法连接本机'); }
+  }
+  window.onmessage = event => {
+    const msg = event.data && event.data.pluginMessage;
+    if (!msg || (msg.type !== 'context' && msg.type !== 'response')) return;
+    if (msg.type === 'context') {
+      el('file').textContent = el('file').title = msg.document;
+      el('count').textContent = msg.count + ' 个';
+    } else if (online && typeof msg.id === 'string' && pending.has(msg.id)) {
+      el('last').textContent = pending.get(msg.id) + (msg.error || (msg.result && msg.result.ok===false) ? '失败' : '完成');
+      el('last').title = msg.error || (msg.result && msg.result.error) || '';
+      pending.delete(msg.id);
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
+    }
+  };
+  el('toggle').onclick = () => {
+    enabled = !enabled;
+    reset();
+    el('toggle').textContent = enabled ? '断开' : '恢复';
+    status(enabled ? '正在连接本机' : '已断开', enabled ? '' : 'off');
+    if (enabled) connect();
+  };
+  send({type:'context'});
+  connect();
+})();
+</script>
+</html>
