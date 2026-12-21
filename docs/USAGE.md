@@ -2,7 +2,7 @@
 
 **Figma 里搜 Canvas Bridge，Codex 里用 `canvas_bridge`。** 插件可以跨项目复用。每次只连接一个打开的 Figma Design 文件，同一文件内可以跨页查找和编辑。
 
-首次安装请先按照[仓库首页](../README.md)完成构建、导入和 MCP 注册。下面的示例适用于 Windows 桌面环境。
+如需 Agent 代装，直接将仓库链接或目录交给本机 Agent，并请它执行 [Agent 安装手册](../AGENTS.md)。手动安装请先按照[仓库首页](../README.md)完成构建、导入和 MCP 注册。下面的示例适用于 Windows 桌面环境。
 
 ## 日常使用
 
