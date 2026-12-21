@@ -110,6 +110,14 @@ Codex 通过标准输入输出启动 `server.mjs`，本机服务经 `127.0.0.1:1
 
 完整参数示例可随时让 Codex 调用 `canvas_bridge_help`，分别取 `editing` 与 `resources`。离线可在仓库查看 [编辑参考](../EDITING.md)和[资源参考](../src/assets.md)。
 
+## 自动布局规则第 2 版
+
+升级后重启 Figma 中的 Canvas Bridge 和本机 MCP 服务。调用 `canvas_bridge_read` 并传 `{"mode":"document"}`，确认返回的 `layoutPolicy.version` 为 `2`。若缺失或版本不符，先核对插件导入目录并重新构建。
+
+- 自动布局容器自身承载底色、描边、圆角和效果。文字、图标、状态点保持独立。允许绝对定位，内边距、间距和对齐方式按设计需要选用。
+- 写入时检查本批涉及的容器。新建或复制出的简单等大背景若能安全合并，`layoutFixes` 会记录来源和目标。后续用 `mergedInto` 指向的容器 ID，勿复用 `formerId`。打开、读取或选中旧文件不会自动清理原图层。
+- 受保护的样式、绑定或交互可能阻止操作。出错时先看 `error`、`completed` 和 `layoutViolation.conflicts`（如有）。`discarded:true` 表示本批新建的背景已被丢弃。其他修改可能保留，应读回再决定如何处理。
+
 ## 导出与备份
 
 **画面或原图**。`export` 传节点 `id` 或在画布单选，建议附上刚取得的 `session`。默认 PNG，另可选 JPG、SVG、PDF。位图默认 1 倍，`scale` 大于 0 且最高 16，估算超过 6400 万像素会拒绝。SVG 传 `svgOutlineText:false` 尽量保留文字，打开时仍需对应字体。原图通过图片填充的 `imageHash` 另取。单次文件最大 12 MiB。默认写入插件项目的 `exports/`，返回唯一路径。`inline:true` 会直接把内容返回调用方。
@@ -135,7 +143,7 @@ node run.mjs read
 '{"tool":"read","params":{"mode":"tree","depth":1}}' | node run.mjs -
 ```
 
-仓库版 `npm.cmd test` 检查构建产物、10 个工具和两份帮助，不访问设计稿，不能证明 Figma 已连通。`run.mjs` 通过相同的 MCP 服务调用工具，每次命令结束会关闭自己的客户端。若没有常驻客户端，插件可能重新显示等待。`node run.mjs preview` 会在项目根目录写入或覆盖 `preview.png`。
+仓库版 `npm.cmd test` 检查构建产物、自动布局规则、10 个工具和两份帮助，不访问设计稿，不能证明 Figma 已连通。`run.mjs` 通过相同的 MCP 服务调用工具，每次命令结束会关闭自己的客户端。若没有常驻客户端，插件可能重新显示等待。`node run.mjs preview` 会在项目根目录写入或覆盖 `preview.png`。
 
 ## 常见故障
 

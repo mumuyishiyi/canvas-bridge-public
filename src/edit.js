@@ -139,6 +139,7 @@ async function editNode(op, ctx) {
     valid(dst && typeof dst.appendChild==='function','父节点不能容纳图层');
     valid(dst.type!=='INSTANCE','不允许向实例内插入图层');
     if (op.index!==undefined) valid(Number.isInteger(op.index)&&op.index>=0&&op.index<=dst.children.length,'插入位置越界');
+    ctx.layout.watch(dst);
     return dst;
   }
   function place(n,dst) {
@@ -161,6 +162,8 @@ async function editNode(op, ctx) {
       if(origin) {
         valid(typeof origin.clone==='function','不支持复制这种节点');
         await currentFonts(origin);
+        ctx.layout.preflight(origin,props,parent,'clone');
+        ctx.layout.watch(origin.parent);
         n=origin.clone();
       } else if(kind==='INSTANCE') n=(await targetComponent()).createInstance();
       else if(kind==='SVG') {
@@ -179,6 +182,7 @@ async function editNode(op, ctx) {
         n=figma[methods[kind]]();
       }
       if(n.type==='TEXT') await currentFonts(n);
+      ctx.layout.created(n,!!origin||kind==='SVG');
       place(n,parent);
       await apply(n,props);
       if(op.properties && n.type==='INSTANCE') n.setProperties(op.properties);
@@ -207,6 +211,7 @@ async function editNode(op, ctx) {
         }
       }
       if(all.indexOf(figma.currentPage.id)>=0) await figma.setCurrentPageAsync(figma.root.children.find(p=>all.indexOf(p.id)<0));
+      for(const n of nodes)ctx.layout.watch(n.parent);
       const deleted=[];
       try{for(const n of nodes) {const id=n.id; n.remove();deleted.push(id);}}
       catch(e){throw new Error('已删除 ['+deleted.join(',')+']。'+String(e.message||e));}
@@ -231,17 +236,21 @@ async function editNode(op, ctx) {
     valid((dst.type==='PAGE'?dst.id:pageOf(dst).id)===page.id,'合并的目标必须在同一页面');
     for(const n of nodes) {
       for(let p=n.parent;p;p=p.parent) valid(all.indexOf(p.id)<0,'不能合并父子节点');
+      ctx.layout.watch(n,true);
       await currentFonts(n);
     }
     for(let p=dst;p;p=p.parent) valid(all.indexOf(p.id)<0,'父节点不能位于待合并图层中');
     if(action==='combineVariants') valid(nodes.every(n=>n.type==='COMPONENT'),'需要主组件');
     const method=action==='combineVariants'?'combineAsVariants':action;
     const merged=op.index===undefined?figma[method](nodes,dst):figma[method](nodes,dst,op.index);
+    ctx.layout.created(merged,false);
     await apply(merged,props);
     return result(merged);
   }
   let n=await ctx.node(op.id);
   valid(n && n.type!=='DOCUMENT','不能修改文件根节点');
+  if(action!=='switchPage')ctx.layout.watch(n,action==='move'||action==='component'||action==='ungroup'||!!props.layoutMode);
+  if(action==='update'||action==='component')ctx.layout.preflight(n,props,null,action);
   switch(action) {
     case 'update':
       valid(Object.keys(props).length>0,'请提供非空 props');
@@ -249,7 +258,9 @@ async function editNode(op, ctx) {
     case 'move':
       valid(op.parentId || op.index!==undefined,'请指定 parentId 或 index');
       await currentFonts(n);
-      place(n,await parentOr(n.parent));
+      const destination=await parentOr(n.parent);
+      ctx.layout.preflight(n,props,destination,action,op.index);
+      place(n,destination);
       break;
     case 'switchPage':
       valid(n.type==='PAGE','请选择页面');
@@ -261,6 +272,7 @@ async function editNode(op, ctx) {
     case 'component':
       await currentFonts(n);
       n=figma.createComponentFromNode(n);
+      ctx.layout.created(n,false);
       break;
     case 'swap':
       valid(n.type==='INSTANCE','请选择实例');
@@ -269,6 +281,7 @@ async function editNode(op, ctx) {
     case 'detach':
       valid(n.type==='INSTANCE','请选择实例');
       n=n.detachInstance();
+      ctx.layout.created(n,false);
       break;
     case 'setProperties':
       valid(n.type==='INSTANCE','请选择实例');

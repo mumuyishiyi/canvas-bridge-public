@@ -90,6 +90,7 @@ async function main() {
   if (!paired && fs.existsSync(local('plugin/ui.html'))) throw Error('已有界面但缺少配对文件。请先核对安装目录。');
   run(npm,'ci','--ignore-scripts','--no-audit','--no-fund');
   run(local('build.mjs'),id);
+  run(local('layout.test.mjs'));
   run(local('verify.mjs'));
   if (v.client === 'codex') {
     if (!active && !registered()) {

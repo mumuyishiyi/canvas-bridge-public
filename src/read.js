@@ -11,6 +11,7 @@ async function readFileData(p,ctx) {
   const offset=int(p.offset,0,0,2147483647);
   const limit=Math.min(int(p.limit,mode==='nodes'||mode==='selection'?12:100,1,1000000),500);
   if(mode==='document'){
+    out.layoutPolicy=layoutPolicy;
     out.pages=figma.root.children.map(summary);
     out.selectionIds=page.selection.map(n=>n.id);
     return out;

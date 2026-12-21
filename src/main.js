@@ -38,7 +38,15 @@ async function writeBatch(p,ctx){
       names.add(op.as);
     }
   }
+  ctx.layout=layoutGuard();
+  function rejectLayout(violation){
+    for(const step of completed)if(step.result&&violation.conflicts.some(c=>c.discarded&&c.backgroundId===step.result.id))
+      step.result={discardedId:step.result.id};
+    return {ok:false,completed:completed,phase:'layout',layoutViolation:violation,
+      error:violation.rule+' 已拦截。其他已执行的修改可能保留，请先读回检查。'};
+  }
   figma.commitUndo();
+  let report;
   try{
     for(const op of p.operations){
       if(op.expect){
@@ -57,10 +65,20 @@ async function writeBatch(p,ctx){
         ctx.refs.set(op.as,result.id);
       }
     }
+    report=ctx.layout.finish(true);
+    if(report.violation)return rejectLayout(report.violation);
   } catch(e){
+    const check=ctx.layout.finish(false);
+    if(check.violation){check.violation.detail=String(e.message||e);return rejectLayout(check.violation);}
     return {ok:false,completed:completed,failedIndex:completed.length,error:String(e.message||e),notice:'已执行的修改可能保留，先读回检查，必要时在 Figma 撤销。'};
   } finally{figma.commitUndo();context();}
-  return {ok:true,completed:completed};
+  // Don't return deleted background IDs as usable handles.
+  for(const fix of report.fixes){
+    if(!fix.from)continue;
+    for(const step of completed)if(step.result&&step.result.id===fix.from)
+      step.result={mergedInto:fix.id,formerId:fix.from};
+  }
+  return {ok:true,completed:completed,layoutFixes:report.fixes};
 }
 async function dispatch(m,p){
   const ctx=makeContext();

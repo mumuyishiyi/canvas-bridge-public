@@ -40,7 +40,7 @@ npm.cmd run build -- "$pluginId"
 npm.cmd test
 ```
 
-首次构建会在本机生成 `plugin/manifest.json`、`plugin/code.js`、`plugin/ui.html` 和 `.local-keys.json`。以后可直接执行 `npm.cmd run build`。测试通过说明本机能加载 10 个 MCP 工具和两份帮助文档，Figma 的实际连接需在第 4 步确认。
+首次构建会在本机生成 `plugin/manifest.json`、`plugin/code.js`、`plugin/ui.html` 和 `.local-keys.json`。以后可直接执行 `npm.cmd run build`。测试通过说明离线布局检查已通过，本机能加载 10 个 MCP 工具和两份帮助文档，Figma 的实际连接需在第 4 步确认。
 
 4. 在 Figma 开发插件列表中移除临时脚手架的本地登记，避免同一个 ID 对应两个目录。选择 **Import plugin from manifest**，导入**本仓库构建出的** `plugin/manifest.json`。请勿导入 `manifest.template.json` 或临时目录中的文件。
 
@@ -77,6 +77,14 @@ codex mcp get canvas_bridge
 | 找图层 | 搜索所有页面包含“确认”的文字层，按页面列出画板、原文和 ID，读完分页，只读。 |
 | 改副本 | 复制选中的卡片到新页面，只把副本的“继续”改为“下一步”，保留原样式。改后读回并预览。 |
 | 导出 | 导出当前单选画板的 2 倍 PNG 和保留文字的 SVG，只返回本机路径。 |
+
+## 自动布局规则第 2 版
+
+升级后重启 Figma 中的 Canvas Bridge 和本机 MCP 服务。调用 `canvas_bridge_read` 并传 `{"mode":"document"}`，确认返回的 `layoutPolicy.version` 为 `2`。若缺失或版本不符，先核对插件导入目录并重新构建。
+
+- 自动布局容器自身承载底色、描边、圆角和效果。文字、图标、状态点保持独立。允许绝对定位，内边距、间距和对齐方式按设计需要选用。
+- 写入时检查本批涉及的容器。新建或复制出的简单等大背景若能安全合并，`layoutFixes` 会记录来源和目标。后续用 `mergedInto` 指向的容器 ID，勿复用 `formerId`。打开、读取或选中旧文件不会自动清理原图层。
+- 受保护的样式、绑定或交互可能阻止操作。出错时先看 `error`、`completed` 和 `layoutViolation.conflicts`（如有）。`discarded:true` 表示本批新建的背景已被丢弃。其他修改可能保留，应读回再决定如何处理。
 
 ## 使用限制和注意事项
 

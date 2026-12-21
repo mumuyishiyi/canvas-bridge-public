@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.mjs",
     "prepare-ui": "node setup.mjs",
-    "test": "node verify.mjs",
+    "test": "node layout.test.mjs && node verify.mjs",
     "build": "node build.mjs",
     "agent-setup": "node install.mjs"
   },
@@ -14,6 +14,6 @@
     "ws": "8.23.4",
     "zod": "4.6.7"
   },
-  "version": "1.0.1",
+  "version": "1.1.0",
   "license": "MIT"
 }

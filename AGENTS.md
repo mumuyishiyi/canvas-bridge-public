@@ -41,7 +41,7 @@ npm run agent-setup -- --client codex --manifest "临时插件目录/manifest.js
 npm run agent-setup -- --client stdio --manifest "临时插件目录/manifest.json"
 ```
 
-- 安装程序使用锁定版本安装依赖并禁用依赖生命周期脚本，构建插件，生成仅本机使用的配对文件，校验 10 个工具和两份帮助。不要输出 `.local-keys.json` 或 `plugin/ui.html` 的内容。
+- 安装程序使用锁定版本安装依赖并禁用依赖生命周期脚本，构建插件，生成仅本机使用的配对文件，验证自动布局规则第 2 版、10 个工具和两份帮助。不要输出 `.local-keys.json` 或 `plugin/ui.html` 的内容。
 - Codex 模式会在确认没有同名服务后注册本地 stdio，并读回校验。Windows 若只有命令脚本形式的 CLI，自动调用失败时可用 stdio 模式，再按 README 手动注册并验证。不要盲目重复安装，先看已完成到哪一步。
 - stdio 模式打印本机 MCP 配置片段，不会代写其他客户端。Agent 应依据目标客户端支持的格式和作用域，通过设置界面或官方配置方式只合并 `canvas_bridge`。可随时用 `node install.mjs --config` 查看命令和参数。命令为 Node 的绝对路径，参数列表只有 server.mjs 的绝对路径。不要覆盖其他服务，原配置存在时先在本机保留安全备份，不把配置上传或贴进公开记录。
 - 安装成功后重新加载客户端的 MCP 服务。若客户端只在新会话加载工具，先用本地命令完成能做的检查，并在新会话确认工具可见。不要强制关闭含未保存工作的程序。
@@ -52,7 +52,7 @@ npm run agent-setup -- --client stdio --manifest "临时插件目录/manifest.js
 1. 在 Figma 的本地开发插件列表中，如刚才的临时插件仍占用相同 ID，只移除该临时登记。不要删除账号中的插件或其他开发插件。选择 **Import plugin from manifest**，导入当前安装目录下的 **plugin/manifest.json**，不要导入模板。已登记正确目录时直接运行。
 2. 仅在明确用于测试的空白 Design 草稿运行 Canvas Bridge。若当前连接的是其他文件，先请用户确认是否可切换。不要读取业务设计文件作为安装测试。
 3. 运行 `npm test` 或核对本次安装程序的自检结果。该步骤应列出自检成功信息，验证 10 个工具和两份帮助。检查目标客户端已启用并实际列出 `canvas_bridge_` 工具。只做本机命令测试不能证明客户端已加载。
-4. 在目标客户端调用 `canvas_bridge_status`，要求 `connected:true`。随后调用 `canvas_bridge_read`，传 `{"mode":"document"}` 核对空白稿与当前页。若宿主需重启，可先运行 `node run.mjs status read` 作本机补充验证。不要在报告中粘贴 session、原始响应、私人路径或具体设计内容。
+4. 在目标客户端调用 `canvas_bridge_status`，要求 `connected:true`。随后调用 `canvas_bridge_read`，传 `{"mode":"document"}` 核对空白稿与当前页，确认 `layoutPolicy.version` 为 `2`、`allowAbsolutePositioning` 为 `true`、`preferPaddingSpacingAlignment` 为 `false`。若返回旧规则，核对当前安装目录和客户端路径，重新构建并重启插件。若宿主需重启，可先运行 `node run.mjs status read` 作本机补充验证。不要在报告中粘贴 session、原始响应、私人路径或具体设计内容。
 5. 默认只读验收，不调用 `write`、`demo`、`export` 或 `snapshot`。只有用户另行明确要求写入测试时才在空白稿操作，操作后核验并说明残留。不要把示例里的测试卡当成必做步骤。
 6. 用用户的语言简短报告四项结果：本机构建和 10 项工具、客户端登记与加载、Figma 导入、真实连接与只读验证。哪一项缺少权限或无法验证就具体标出，并给出最少的后续操作。所有项目通过后再说安装完成。同时告知日后打开目标文件、运行插件、先读取再编辑和断开连接的方法。
 

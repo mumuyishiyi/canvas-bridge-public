@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import {snapshot} from './snapshot.mjs';
 import {hostBridge,call} from './bridge.mjs';
 let hub; // Tool listing and offline help need no local listener.
-const mcp=new McpServer({name:'canvas-bridge',version:'1.0.1'});
+const mcp=new McpServer({name:'canvas-bridge',version:'1.1.0'});
 const output=o=>({content:[{type:'text',text:JSON.stringify(o)}]});
 const str=z.string().min(1),opt=str.optional(),num=z.number().int().nonnegative().optional(),flag=z.boolean().optional();
 const page={offset:num,limit:z.number().int().min(1).max(500).optional(),query:z.string().optional(),id:opt,session:opt};
@@ -22,7 +22,7 @@ const tools={
  snapshot:['按需将完整文件或指定页的结构、文字、样式和变量记录为本机 JSON。先 read 核对 session。收到 nextCursor 后保持参数不变，用 cursor 继续，直至返回 null。仅明确需要导出时调用。',{session:str,pageId:opt,detailed:flag,includeAssets:flag,cursor:z.object({index:z.number().int().nonnegative(),offset:z.number().int().nonnegative(),id:str}).optional()}],
  assets:['读取当前文件的样式、变量及集合、组件及变体。可按 query、id 或 type 筛选。',{mode:z.enum(['styles','variables','components']),...page,type:opt,pageId:opt,collectionId:opt}],
  export:['导出指定节点 id、当前单选或 imageHash。默认写入本地 exports 并返回唯一路径；inline=true 直接返回内容。',{session:opt,id:opt,imageHash:opt,format:z.enum(['PNG','JPG','SVG','PDF']).optional(),svgOutlineText:flag,scale:z.number().positive().max(16).optional(),inline:flag}],
- write:['编辑当前 Figma 文件。先 read/document 核对 session 和页面，将 session 和 pageId 原样传入。operations 每步 {action,id?,type?,parentId?,props?,as?}。例 [{"action":"create","type":"FRAME","as":"f","props":{"width":360,"height":240,"fills":"#fff"}},{"action":"create","type":"TEXT","parentId":"$f","props":{"characters":"你好"}}]。仅按用户意图修改。删除须 confirm:true。已完成的步骤不会自动回滚，出错先读回。help 查看详细参数。',{
+ write:['编辑当前 Figma 文件。自动布局的背景、描边、圆角、效果必须直接设在容器上。允许用绝对定位模拟布局。内边距、间距和对齐方式不优先，按设计需要选择。请遵守 read/document 返回的 layoutPolicy。先 read/document 核对 session 和页面，将 session 和 pageId 原样传入。operations 每步 {action,id?,type?,parentId?,props?,as?}。例 [{"action":"create","type":"FRAME","as":"f","props":{"width":360,"height":240,"fills":"#fff"}},{"action":"create","type":"TEXT","parentId":"$f","props":{"characters":"你好"}}]。仅按用户意图修改。删除须 confirm:true。已完成的步骤不会自动回滚，出错先读回。help 查看详细参数。',{
     session:str,pageId:str,operations:z.array(z.object({action:str}).passthrough()).min(1).max(200)
  }],
  demo:['仅明确要求演示时新建一张连接测试卡片。先 read 获取 session 和 pageId。',{session:str,pageId:str}],

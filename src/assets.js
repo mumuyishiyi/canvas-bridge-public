@@ -114,6 +114,7 @@ async function editAsset(op,ctx) {
     case 'importVariable': return cbAssetInfo(await api.importVariableByKeyAsync(op.key),'VARIABLE');
     case 'styleBind': {
       const n = await ctx.node(op.id);
+      ctx.layout.watch(n);
       const s = op.styleId===null ? null : await style(op.styleId);
       await loadFonts(n);
       const id=s?s.id:'';
@@ -211,6 +212,7 @@ async function editAsset(op,ctx) {
     }
     case 'variableBind': {
       const n=op.styleId?await style(op.styleId):await ctx.node(op.id);
+      if(!op.styleId)ctx.layout.watch(n);
       const v=op.variableId===null?null:await variable(op.variableId);
       const f=op.field;
       await loadFonts(n);

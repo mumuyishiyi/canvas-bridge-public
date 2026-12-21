@@ -97,9 +97,20 @@ async function demo() {
       return shape;
     }
     text('CANVAS   /   BRIDGE', 28, 26, 11, 0x9eb2cc, bold);
-    rect('Status background', 284, 20, 90, 26, 0x163f40, 13);
-    rect('Online indicator', 296, 30, 7, 7, 0x65edc1, 3.5);
-    text('ONLINE', 311, 26, 11, 0x81f2c7, bold);
+    const badge=place(figma.createFrame(),'Online status',282,20,0x163f40);
+    // Geometry of this demo only. Ordinary writes never inherit its settings.
+    badge.layoutMode='HORIZONTAL';
+    badge.resize(90,26);
+    badge.primaryAxisSizingMode='FIXED';
+    badge.counterAxisSizingMode='FIXED';
+    badge.paddingLeft=badge.paddingRight=17;
+    badge.paddingTop=badge.paddingBottom=7;
+    badge.primaryAxisAlignItems='MIN';
+    badge.counterAxisAlignItems='CENTER';
+    badge.itemSpacing=8;
+    badge.cornerRadius=13;
+    badge.appendChild(rect('Online indicator',0,0,7,7,0x65edc1,3.5));
+    badge.appendChild(text('ONLINE',0,0,11,0x81f2c7,bold));
     text('Connected', 26, 72, 38, 0xf6faff, bold);
     text('Your local Figma bridge is ready.', 28, 124, 15, 0xc0ccdd, regular);
     rect('Connection line', 34, 176, 332, 2, 0x325363, 1);
