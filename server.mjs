@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import {snapshot} from './snapshot.mjs';
 import {hostBridge,call} from './bridge.mjs';
 let hub; // Tool listing and offline help need no local listener.
-const mcp=new McpServer({name:'canvas-bridge',version:'1.1.0'});
+const mcp=new McpServer({name:'canvas-bridge',version:'1.2.0'});
 const output=o=>({content:[{type:'text',text:JSON.stringify(o)}]});
 const str=z.string().min(1),opt=str.optional(),num=z.number().int().nonnegative().optional(),flag=z.boolean().optional();
 const page={offset:num,limit:z.number().int().min(1).max(500).optional(),query:z.string().optional(),id:opt,session:opt};

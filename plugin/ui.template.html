@@ -17,8 +17,17 @@ section{height:26px}
 span,footer{color:var(--figma-color-text-secondary,#667085);flex-shrink:0}
 output{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 footer{margin-top:12px;font-size:11px}
+
+strong{margin-right:auto;min-width:0;white-space:nowrap;overflow:hidden}
+strong::before{flex:none}
+#fold{display:grid;place-items:center;padding:0;width:30px;height:30px;flex:none}
+.compact{padding:4px 8px 4px 12px;cursor:pointer}
+.compact :is(main,footer,#toggle){display:none}
+.compact strong{font-size:12px}
+.compact svg{transform:rotate(180deg)}
+.compact header{margin:0}
 </style>
-<header><strong id="status" role="status">正在连接本机</strong><button id="toggle">断开</button></header>
+<header><strong id="status" role="status">正在连接本机</strong><button id="toggle">断开</button><button id="fold" title="收起" aria-label="收起" aria-expanded="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l5-5 5 5"/></svg></button></header>
 <main>
   <section><span>当前文件</span><output id="file">—</output></section>
   <section><span>选中图层</span><output id="count">—</output></section>
@@ -29,6 +38,16 @@ footer{margin-top:12px;font-size:11px}
 (() => {
   const el = id => document.getElementById(id);
   const send = pluginMessage => parent.postMessage({ pluginMessage }, '*');
+  const fold=el('fold');
+  function resize(compact){
+    document.body.classList.toggle('compact',compact);
+    fold.title=compact?'展开':'收起';
+    fold.setAttribute('aria-label',fold.title);
+    fold.setAttribute('aria-expanded',String(!compact));
+    send({type:'panel-size',compact});
+  }
+  fold.onclick=e=>{e.stopPropagation();resize(!document.body.classList.contains('compact'));};
+  document.body.onclick=()=>{if(document.body.classList.contains('compact'))resize(false);};
   const labels = new Map([['selection','读取选区'], ['demo','创建测试卡片'], ['preview','导出预览'],['read','读取文件'],['write','批量编辑'],['assets','读取资源'],['export','导出文件']]);
   const pending = new Map();
   let ws, retry, timeout, enabled = true, online = false;

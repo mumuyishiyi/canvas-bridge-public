@@ -101,6 +101,11 @@ async function dispatch(m,p){
 }
 figma.ui.onmessage=async msg=>{
   if(!msg)return;
+  if(msg.type==='panel-size'){
+    if(msg.compact===true)figma.ui.resize(180,40);
+    else figma.ui.resize(306,206);
+    return;
+  }
   if(msg.type==='context')return context();
   if(msg.type!=='request'||typeof msg.id!=='string')return;
   const response={type:'response',id:msg.id};

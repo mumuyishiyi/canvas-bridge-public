@@ -11,7 +11,7 @@ for (const file of [manifest.main, manifest.ui]) {
   assert.ok(source.length && !source.includes('__LOCAL_TOKEN__'), 'Run npm run build first');
 }
 
-const client = new Client({name:'canvas-bridge-check', version:'1.1.0'});
+const client = new Client({name:'canvas-bridge-check', version:'1.2.0'});
 try {
   await client.connect(new StdioClientTransport({
     command: process.execPath, args: [fileURLToPath(at('server.mjs'))]
